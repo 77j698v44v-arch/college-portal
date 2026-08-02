@@ -275,13 +275,14 @@ router.delete('/students/:student_id', async (req, res) => {
 
 /* --- NOTICES --- */
 router.post('/notices', async (req, res) => {
-  const { title, message, target_course, requester_code } = req.body
+  const { title, message, target_course, document_data, document_name, document_type, requester_code } = req.body
   try {
     const role = await getRole(requester_code)
     if (role !== 'chief_admin') return res.status(403).json({ error: 'Only Chief Admin can post notices' })
     const result = await pool.query(
-      `INSERT INTO notices (title, message, target_course, posted_by) VALUES ($1,$2,$3,$4) RETURNING *`,
-      [title, message, target_course || 'all', requester_code]
+      `INSERT INTO notices (title, message, target_course, posted_by, document_data, document_name, document_type)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [title, message, target_course || 'all', requester_code, document_data || null, document_name || null, document_type || null]
     )
     res.json({ message: 'Notice posted!', notice: result.rows[0] })
   } catch (err) { res.status(500).json({ error: err.message }) }
@@ -292,7 +293,8 @@ router.get('/notices/all', async (req, res) => {
   try {
     const role = await getRole(requester_code)
     if (role !== 'chief_admin') return res.status(403).json({ error: 'Only Chief Admin can view all notices' })
-    const result = await pool.query('SELECT * FROM notices ORDER BY created_at DESC')
+    // Exclude document_data from list view for performance — fetch it separately when needed
+    const result = await pool.query('SELECT id, title, message, target_course, posted_by, document_name, document_type, created_at FROM notices ORDER BY created_at DESC')
     res.json(result.rows)
   } catch (err) { res.status(500).json({ error: err.message }) }
 })
@@ -301,10 +303,19 @@ router.get('/notices/student', async (req, res) => {
   const { course } = req.query
   try {
     const result = await pool.query(
-      `SELECT * FROM notices WHERE target_course = 'all' OR target_course = $1 ORDER BY created_at DESC`,
+      `SELECT id, title, message, target_course, document_name, document_type, created_at FROM notices WHERE target_course = 'all' OR target_course = $1 ORDER BY created_at DESC`,
       [course]
     )
     res.json(result.rows)
+  } catch (err) { res.status(500).json({ error: err.message }) }
+})
+
+// Fetch document data for a specific notice
+router.get('/notices/:id/document', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT document_data, document_name, document_type FROM notices WHERE id = $1', [req.params.id])
+    if (!result.rows.length) return res.status(404).json({ error: 'Notice not found' })
+    res.json(result.rows[0])
   } catch (err) { res.status(500).json({ error: err.message }) }
 })
 

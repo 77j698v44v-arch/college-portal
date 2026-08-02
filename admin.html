@@ -490,7 +490,7 @@
       </div>
     </div>
 
-    <!-- NOTICES -->
+    <!-- NOTICE BOARD -->
     <div class="section" id="notices">
       <div class="card">
         <h3>Post a Notice</h3>
@@ -507,11 +507,17 @@
           <label>Course Name</label>
           <input type="text" id="notice-course" placeholder="Business Information Technology" />
         </div>
+        <label>Attach Document (optional — PDF or image)</label>
+        <input type="file" id="notice-file" accept=".pdf,image/*" style="padding:8px" />
+        <div id="notice-file-preview" class="hidden" style="margin-top:8px;padding:10px;background:#f9f9f9;border-radius:8px;font-size:13px;color:#555">
+          <span id="notice-file-name"></span>
+          <button onclick="clearNoticeFile()" style="margin-left:10px;padding:3px 10px;font-size:11px;background:#A32D2D;color:white;border:none;border-radius:4px;cursor:pointer">Remove</button>
+        </div>
         <button class="full-btn green-btn" style="margin-top:14px" onclick="postNotice()">Post Notice</button>
         <div id="notice-msg" class="msg"></div>
       </div>
       <div class="card">
-        <h3>All Notices</h3>
+        <h3>Notice Board</h3>
         <div id="notices-list">Loading...</div>
       </div>
     </div>
@@ -1060,13 +1066,26 @@ async function deleteEmployee(code) {
   try { var res=await fetch(API+'/employees/'+code,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({requester_code:myCode})}); var data=await res.json(); if (res.ok) loadEmployees(); else alert(data.error); } catch(e) { alert('Connection error.'); }
 }
 
-/* NOTICES */
+/* NOTICE BOARD */
 document.addEventListener('DOMContentLoaded', function() {
   var sel = document.getElementById('notice-target');
   if (sel) sel.addEventListener('change', function() {
     document.getElementById('notice-course-field').classList.toggle('hidden', sel.value !== 'course');
   });
+  var fileInput = document.getElementById('notice-file');
+  if (fileInput) fileInput.addEventListener('change', function() {
+    if (fileInput.files.length) {
+      document.getElementById('notice-file-name').textContent = '📎 ' + fileInput.files[0].name;
+      document.getElementById('notice-file-preview').classList.remove('hidden');
+    }
+  });
 });
+
+function clearNoticeFile() {
+  document.getElementById('notice-file').value = '';
+  document.getElementById('notice-file-preview').classList.add('hidden');
+  document.getElementById('notice-file-name').textContent = '';
+}
 
 async function postNotice() {
   var title=document.getElementById('notice-title').value.trim();
@@ -1075,11 +1094,34 @@ async function postNotice() {
   var target=targetSel==='course'?document.getElementById('notice-course').value.trim():'all';
   if (!title||!message) { showMsg('notice-msg','Please fill in title and message.',false); return; }
   if (targetSel==='course'&&!target) { showMsg('notice-msg','Please enter a course name.',false); return; }
+
+  var docData=null, docName=null, docType=null;
+  var fileInput=document.getElementById('notice-file');
+  if (fileInput.files.length) {
+    showMsg('notice-msg','Uploading document...', true);
+    var file=fileInput.files[0];
+    docName=file.name;
+    docType=file.type;
+    // Check file size — limit to 4MB to stay within DB limits
+    if (file.size > 4 * 1024 * 1024) { showMsg('notice-msg','File too large. Please use a file under 4MB.',false); return; }
+    docData = await new Promise(function(resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function(e) { resolve(e.target.result); };
+      reader.onerror = function() { reject('File read error'); };
+      reader.readAsDataURL(file);
+    });
+  }
+
   try {
-    var res=await fetch(API+'/admin/notices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,message:message,target_course:target,requester_code:myCode})});
+    var res=await fetch(API+'/admin/notices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title,message:message,target_course:target,document_data:docData,document_name:docName,document_type:docType,requester_code:myCode})});
     var data=await res.json();
     showMsg('notice-msg',res.ok?'Notice posted!':data.error,res.ok);
-    if (res.ok) { document.getElementById('notice-title').value=''; document.getElementById('notice-message').value=''; loadNotices(); }
+    if (res.ok) {
+      document.getElementById('notice-title').value='';
+      document.getElementById('notice-message').value='';
+      clearNoticeFile();
+      loadNotices();
+    }
   } catch(e) { showMsg('notice-msg','Connection error',false); }
 }
 
@@ -1094,10 +1136,26 @@ async function loadNotices() {
     for (var i=0;i<data.length;i++) {
       var n=data[i];
       var target=n.target_course==='all'?'All Students':'Course: '+n.target_course;
-      html+='<div class="notice-card"><h4>'+n.title+'</h4><p>'+n.message+'</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="notice-meta">'+new Date(n.created_at).toLocaleDateString()+' &bull; '+target+'</span><button class="red-btn" onclick="deleteNotice('+n.id+')">Delete</button></div></div>';
+      var docBtn=n.document_name?'<button onclick="viewNoticeDoc('+n.id+',\''+n.document_type+'\')" style="padding:4px 12px;font-size:11px;background:#1A1A2E;color:white;border:none;border-radius:4px;cursor:pointer;margin-right:6px">📎 '+n.document_name+'</button>':'';
+      html+='<div class="notice-card"><h4>'+n.title+'</h4><p>'+n.message+'</p><div style="margin-top:8px">'+docBtn+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="notice-meta">'+new Date(n.created_at).toLocaleDateString()+' &bull; '+target+'</span><button class="red-btn" onclick="deleteNotice('+n.id+')">Delete</button></div></div>';
     }
     el.innerHTML=html;
   } catch(e) { el.innerHTML='<p style="color:red;font-size:13px">Could not load.</p>'; }
+}
+
+async function viewNoticeDoc(id, docType) {
+  try {
+    var res=await fetch(API+'/admin/notices/'+id+'/document');
+    var data=await res.json();
+    if (!data.document_data) { alert('No document found.'); return; }
+    // Open in new tab
+    var win=window.open();
+    if (docType && docType.startsWith('image/')) {
+      win.document.write('<html><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh"><img src="'+data.document_data+'" style="max-width:100%;max-height:100vh" /></body></html>');
+    } else {
+      win.document.write('<html><body style="margin:0"><embed src="'+data.document_data+'" type="application/pdf" width="100%" height="100%" style="position:fixed;top:0;left:0;width:100%;height:100%" /></body></html>');
+    }
+  } catch(e) { alert('Could not load document.'); }
 }
 
 async function deleteNotice(id) {

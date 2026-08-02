@@ -141,7 +141,7 @@
         <div class="stat"><div class="label">Avg Attendance</div><div class="value" id="dash-attendance">—</div></div>
       </div>
       <div id="notices-section" class="card hidden">
-        <h3>📢 Notices</h3>
+        <h3>📢 Notice Board</h3>
         <div id="notices-list"></div>
       </div>
       <div class="card">
@@ -311,7 +311,8 @@ async function loadDashboard() {
         var nHtml='';
         for (var k=0;k<notices.length;k++) {
           var n=notices[k];
-          nHtml+='<div class="notice-item"><h4>'+n.title+'</h4><p>'+n.message+'</p><div class="notice-meta">'+new Date(n.created_at).toLocaleDateString()+(n.target_course!=='all'?' &bull; '+n.target_course:'')+'</div></div>';
+          var docBtn=n.document_name?'<div style="margin-top:8px"><button onclick="viewNoticeDoc('+n.id+',\''+n.document_type+'\')" style="padding:5px 14px;font-size:12px;background:#0F6E56;color:white;border:none;border-radius:5px;cursor:pointer">📎 View: '+n.document_name+'</button></div>':'';
+          nHtml+='<div class="notice-item"><h4>'+n.title+'</h4><p>'+n.message+'</p>'+docBtn+'<div class="notice-meta">'+new Date(n.created_at).toLocaleDateString()+(n.target_course!=='all'?' &bull; '+n.target_course:'')+'</div></div>';
         }
         document.getElementById('notices-list').innerHTML=nHtml;
         document.getElementById('notices-section').classList.remove('hidden');
@@ -498,6 +499,20 @@ function printReceipt(index) {
   document.getElementById('print-area').style.display='block';
   window.print();
   document.getElementById('print-area').style.display='none';
+}
+
+async function viewNoticeDoc(id, docType) {
+  try {
+    var res=await fetch(API+'/admin/notices/'+id+'/document');
+    var data=await res.json();
+    if (!data.document_data) { alert('No document found.'); return; }
+    var win=window.open();
+    if (docType && docType.startsWith('image/')) {
+      win.document.write('<html><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh"><img src="'+data.document_data+'" style="max-width:100%;max-height:100vh" /></body></html>');
+    } else {
+      win.document.write('<html><body style="margin:0"><embed src="'+data.document_data+'" type="application/pdf" width="100%" height="100%" style="position:fixed;top:0;left:0;width:100%;height:100%" /></body></html>');
+    }
+  } catch(e) { alert('Could not load document. Please try again.'); }
 }
 
 function logout() {
