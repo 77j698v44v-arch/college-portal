@@ -95,6 +95,7 @@
     <input type="password" id="password" placeholder="Password" />
     <button class="full-btn" onclick="login()">Login</button>
     <span class="change-pw-link" onclick="showChangePassword()">Change Password</span>
+    <p style="margin:18px 0 0">New student? <a href="apply.html" style="color:#0F6E56;font-weight:700">Apply for admission</a> &middot; <a href="apply.html#check" style="color:#0F6E56">Check my application</a></p>
   </div>
 
   <!-- CHANGE PASSWORD FORM (hidden by default) -->
@@ -128,6 +129,7 @@
     <button onclick="showTab('fees',event)">Fees</button>
     <button onclick="showTab('attendance',event)">Attendance</button>
     <button onclick="showTab('payments',event)">Payment History</button>
+    <button onclick="showTab('library',event)">My course: notes and videos</button>
   </nav>
 
   <div class="content">
@@ -160,6 +162,13 @@
     </div>
 
     <!-- TIMETABLE -->
+    <div class="section" id="library">
+      <div class="card">
+        <h3>My course: notes and video lessons</h3>
+        <p style="font-size:14px;color:#555;margin-bottom:12px">Every unit of your course has its notes and its video lesson. Choose your course below.</p>
+        <div id="library-body"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
     <div class="section" id="timetable">
       <div class="card">
         <h3>Class Timetable</h3>
@@ -191,10 +200,17 @@
         <div id="hostel-body"><div class="loading">Loading...</div></div>
       </div>
       <div class="card">
-        <h3>Pay via M-Pesa</h3>
-        <input type="text" id="pay-phone" placeholder="Phone number (e.g. 254712345678)" />
-        <input type="number" id="pay-amount" placeholder="Amount (KSh)" />
-        <button class="pay-btn full-btn" onclick="payFees()">Pay Now</button>
+        <h3>Pay your fees (M-Pesa Paybill only)</h3>
+        <div style="background:#f0f7f4;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.7">
+          1. Go to <b>M-Pesa</b> &rarr; <b>Lipa na M-Pesa</b> &rarr; <b>Pay Bill</b><br>
+          2. Business number: <b id="pb-no">247247</b><br>
+          3. Account number: <b id="pb-acc">681071</b><br>
+          4. Enter the amount and your M-Pesa PIN, then send<br>
+          5. Type the transaction code and amount below. Bank slip? Choose Bank and type the slip number.</div>
+        <select id="pay-method"><option value="mpesa">M-Pesa</option><option value="bank">Bank slip</option></select>
+        <input type="text" id="pay-code" placeholder="Transaction code (e.g. SLK4H7XY2P)" />
+        <input type="number" id="pay-amount" placeholder="Amount paid (KSh)" />
+        <button class="pay-btn full-btn" onclick="payFees()">Send payment code</button>
         <div id="pay-message"></div>
       </div>
     </div>
@@ -233,6 +249,7 @@ function showTab(tab, evt) {
   if (tab==='fees') { loadFees(); loadExamFeesSection('national_exam','national-exam-body','National Exam'); loadExamFeesSection('internal_exam','internal-exam-body','Internal Exam'); loadExamFeesSection('ream_papers_files','ream-papers-body','Ream Papers & Files'); loadHostelSection(); }
   if (tab==='attendance') loadAttendance();
   if (tab==='payments') loadPayments();
+  if (tab==='library') loadLibrary();
 }
 
 function showChangePassword() {
@@ -285,7 +302,9 @@ async function login() {
     document.getElementById('dash-course').textContent=data.course||'—';
     document.getElementById('login-page').style.display='none';
     document.getElementById('portal-page').style.display='block';
+    try{localStorage.setItem('gic_student',JSON.stringify({id:data.student_id,name:data.full_name,course:data.course||'',t:Date.now()}))}catch(e){}
     loadDashboard();
+    setTimeout(function(){var b=[].slice.call(document.querySelectorAll('.nav button')).find(function(x){return /My course/.test(x.textContent)});if(b)b.click();},300);
   } catch(e) { err.textContent='Cannot connect to server'; err.classList.remove('hidden'); }
 }
 
@@ -415,24 +434,27 @@ async function loadPayments() {
     var date=new Date(p.created_at).toLocaleDateString();
     var receipt=p.mpesa_receipt||'—';
     var method=p.payment_method||'cash';
-    var methodLabel=method==='cheque'?'Cheque':(method==='bank_transfer'?'Bank Transfer':(receipt.indexOf('CASH')===0?'Cash':'M-Pesa'));
-    rows+='<tr><td>'+date+'</td><td>KSh '+parseFloat(p.amount).toLocaleString()+'</td><td>'+methodLabel+'</td><td>'+receipt+'</td><td><span class="badge pass">'+p.status+'</span></td><td><button class="receipt-btn" onclick="printReceipt('+i+')">Receipt</button></td></tr>';
+    var methodLabel=method==='cheque'?'Cheque':(method==='bank_transfer'?'Bank':(method==='mpesa_paybill'?'M-Pesa Paybill':(receipt.indexOf('CASH')===0?'Cash':'M-Pesa')));
+    var stLabel=p.status==='pending'?'Being checked':(p.status==='rejected'?'Not found':p.status);
+    rows+='<tr><td>'+date+'</td><td>KSh '+parseFloat(p.amount).toLocaleString()+'</td><td>'+methodLabel+'</td><td>'+receipt+'</td><td><span class="badge '+(p.status==='completed'?'pass':'fail')+'">'+stLabel+'</span></td><td>'+(p.status==='completed'?'<button class="receipt-btn" onclick="printReceipt('+i+')">Receipt</button>':'')+'</td></tr>';
   }
   el.innerHTML='<table><tr><th>Date</th><th>Amount</th><th>Method</th><th>Receipt No.</th><th>Status</th><th></th></tr>'+rows+'</table>';
   window._payments=data;
 }
 
 async function payFees() {
-  var phone=document.getElementById('pay-phone').value;
+  var code=document.getElementById('pay-code').value.trim();
   var amount=document.getElementById('pay-amount').value;
+  var method=document.getElementById('pay-method').value;
   var msg=document.getElementById('pay-message');
-  msg.textContent='Sending payment request...'; msg.className='loading';
+  if (!code||!amount) { msg.textContent='Please type the transaction code and the amount.'; msg.className='error'; return; }
+  msg.textContent='Sending...'; msg.className='loading';
   try {
-    var res=await fetch(API+'/mpesa/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_id:studentId,phone:phone,amount:parseInt(amount)})});
+    var res=await fetch(API+'/payments/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_id:studentId,method:method,txn_code:code,amount:parseFloat(amount)})});
     var data=await res.json();
-    if (res.ok) { msg.textContent='Payment prompt sent to your phone! Enter your M-Pesa PIN to complete.'; msg.className='success'; }
+    if (res.ok) { msg.textContent=data.message; msg.className='success'; document.getElementById('pay-code').value=''; document.getElementById('pay-amount').value=''; }
     else { msg.textContent=data.error; msg.className='error'; }
-  } catch(e) { msg.textContent='Payment failed. Try again.'; msg.className='error'; }
+  } catch(e) { msg.textContent='Could not send. Check your internet and try again.'; msg.className='error'; }
 }
 
 function printTranscript() {
@@ -516,11 +538,27 @@ async function viewNoticeDoc(id, docType) {
 }
 
 function logout() {
+  try{localStorage.removeItem('gic_student')}catch(e){}
   token=''; studentId=''; studentFullName=''; studentCourse='';
   cachedResults=[]; cachedFees=[];
   document.getElementById('portal-page').style.display='none';
   document.getElementById('login-page').style.display='flex';
   document.getElementById('notices-section').classList.add('hidden');
+}
+
+var LIB='https://glorycadigitalcampus.pages.dev/learn/';
+function libLink(slug){var s=btoa(unescape(encodeURIComponent(JSON.stringify({id:studentId,name:studentFullName,course:studentCourse,t:Date.now()}))));return LIB+slug+'.html#s='+s;}
+async function loadLibrary(){
+  var el=document.getElementById('library-body');
+  try{var r=await fetch(LIB+'courses.json');var cs=await r.json();
+    var mine=(studentCourse||'').toLowerCase().replace(/^online:\s*/,'');
+    var isMine=function(c){var n=c.course.toLowerCase();return mine&&(mine.indexOf(n)>=0||n.indexOf(mine)>=0);};
+    cs.sort(function(a,b){return (isMine(a)?0:1)-(isMine(b)?0:1)});
+    var top=cs.filter(isMine)[0];
+    el.innerHTML=(top?'<a href="'+libLink(top.slug)+'" target="_blank" rel="noopener" style="display:block;background:#0F6E56;color:#fff;border-radius:10px;padding:18px;text-decoration:none;margin-bottom:14px"><b style="font-size:18px">Open my course: '+top.course+'</b><br><span style="font-size:14px">'+top.units+' units. Notes and video lessons for every unit.</span></a>':'')+
+      '<p style="font-size:14px;color:#555">All courses:</p><ul style="list-style:none;padding:0">'+cs.map(function(c){var m=isMine(c);
+      return '<li style="margin:8px 0;padding:10px 12px;border-radius:8px;background:'+(m?'#e6f4ee':'#f7f7f7')+'"><a href="'+libLink(c.slug)+'" target="_blank" rel="noopener" style="font-weight:700;color:#0F6E56">'+c.course+'</a>'+(m?' <b>(your course)</b>':'')+'<br><span style="font-size:13px;color:#666">'+c.units+' units, '+c.videos+' with video lessons</span></li>'}).join('')+'</ul>';
+  }catch(e){el.innerHTML='<p style="color:#888">Could not load the course list. Check your internet.</p>';}
 }
 </script>
 </body>

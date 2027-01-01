@@ -1,0 +1,25 @@
+COLLEGE PORTAL UPDATE: online applications, acceptance email + SMS, Paybill payment codes
+
+New files:  routes/admissions.js  routes/paycodes.js  notify.js  apply.html  .env.example
+Changed:    index.js  package.json (adds nodemailer)  portal.html  admin.html
+
+Install on the server:
+ 1. git pull (or copy these files over the existing ones).
+ 2. npm install            (installs nodemailer)
+ 3. Add the new settings from .env.example to .env (Paybill, email SMTP, Africa's Talking SMS).
+ 4. Restart the app (for example: pm2 restart all).  New tables are created automatically.
+ 5. Nginx: client_max_body_size 40m;  (documents up to 5 MB each) then reload Nginx.
+
+How it works:
+ - Students apply at apply.html (in the portal) or on the websites: details, course, qualification,
+   ID/birth certificate, KCSE and KCPE attachments.
+ - Admin page > Admissions: open documents, then "Accept (sends email and SMS)", "Ask for more" or "Not approve".
+   The applicant gets an email and an SMS at once: accepted + how to pay KSh 1,000 to Paybill 247247, Account 681071.
+ - The applicant types the M-Pesa code at "Check my application". Admin confirms it:
+   an admission number is created automatically (GIC/2027/0001), a portal login is made
+   (first password = phone number) and another email + SMS tells them.
+ - CPA: applying is free, materials access fee KSh 2,500 per level, same steps.
+ - Enquiries tab: questions from the websites, reply online.
+ - Payment codes tab: current students pay fees by Paybill and type the code; admin confirms.
+ - Every email/SMS result is shown on the application card, with "Send email and SMS again".
+ If email or SMS settings are missing, that message is skipped and the card says why.

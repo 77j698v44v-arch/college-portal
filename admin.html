@@ -20,6 +20,8 @@
     .green-btn:hover { background: #0a5442; }
     .red-btn { background: #A32D2D; font-size: 12px; padding: 5px 10px; border-radius: 5px; }
     .red-btn:hover { background: #7d1f1f; }
+    .small-btn { background:#eef3f1; color:#0F6E56; font-size:12px; padding:5px 9px; border-radius:5px; margin:2px 0; width:auto; }
+    .badge { display:inline-block; background:#fdf1e6; color:#8a4a00; font-size:12px; padding:2px 8px; border-radius:10px; }
     .edit-btn { background: #0F6E56; color: white; font-size: 11px; padding: 3px 10px; border-radius: 4px; border: none; cursor: pointer; }
     .save-btn { background: #0F6E56; color: white; font-size: 12px; padding: 5px 12px; border-radius: 5px; border: none; cursor: pointer; }
     .cancel-btn { background: #eee; color: #555; font-size: 12px; padding: 5px 10px; border-radius: 5px; border: none; cursor: pointer; }
@@ -491,6 +493,39 @@
     </div>
 
     <!-- NOTICE BOARD -->
+    <!-- ENQUIRIES -->
+    <div class="section" id="enquiries">
+      <div class="card">
+        <h3>Enquiries from the websites</h3>
+        <p class="small-text">Type a reply and save. The person reads it on the website with their enquiry number and phone.</p>
+        <div id="enq-msg" class="msg"></div>
+        <div id="enq-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ADMISSIONS -->
+    <div class="section" id="admissions">
+      <div class="card">
+        <h3>Online applications</h3>
+        <p class="small-text">1. Open the documents and approve. 2. The applicant is told to pay KSh 1,000 by Paybill 247247, account 681071, and sends the M-Pesa or bank code. 3. Check the code and amount on the statement, then confirm. The admission letter then opens for them.</p>
+        <select id="adm-filter" onchange="loadAdmissions()" style="margin-top:10px">
+          <option value="">All</option><option value="submitted">New</option><option value="payment_submitted">Payment codes to check</option>
+          <option value="approved">Approved, not yet paid</option><option value="admitted">Admitted</option><option value="more_info">More information asked</option><option value="rejected">Not approved</option></select>
+        <div id="adm-msg" class="msg"></div>
+        <div id="adm-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- PAYMENT CODES -->
+    <div class="section" id="paychecks">
+      <div class="card">
+        <h3>Fee payment codes to check</h3>
+        <p class="small-text">Students pay by Paybill 247247, account 681071, then type the code and amount. Find each code on the M-Pesa or bank statement. Confirm it with the amount actually received. Only confirmed payments reduce the fee balance and give the student a receipt.</p>
+        <div id="pc-msg" class="msg"></div>
+        <div id="pc-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+
     <div class="section" id="notices">
       <div class="card">
         <h3>Post a Notice</h3>
@@ -561,6 +596,9 @@ function buildNav() {
     html+='<button onclick="showTab(\'students\',event)">Students</button>';
     html+='<button onclick="showTab(\'employees\',event)">Employees</button>';
     html+='<button onclick="showTab(\'notices\',event)">Notices</button>';
+    html+='<button onclick="showTab(\'enquiries\',event);loadEnquiries()">Enquiries</button>';
+    html+='<button onclick="showTab(\'admissions\',event);loadAdmissions()">Admissions</button>';
+    html+='<button onclick="showTab(\'paychecks\',event);loadPayChecks()">Payment codes</button>';
   }
   nav.innerHTML=html;
   if (myRole==='chief_admin') { loadFeesOverview(); loadHostelList(); loadTimetableList(); loadStudents(); loadEmployees(); loadNotices(); }
@@ -1169,6 +1207,73 @@ function logout() {
   document.getElementById('login-page').style.display='flex';
   document.getElementById('emp-code').value='';
   document.getElementById('emp-id').value='';
+}
+
+/* ---- Admissions ---- */
+function escH(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var ADM_LABEL={submitted:'New',approved:'Approved, waiting for fee',payment_submitted:'Payment code to check',admitted:'Admitted',rejected:'Not approved',more_info:'More information asked'};
+async function loadAdmissions(){
+  var el=document.getElementById('adm-list'); el.innerHTML='<div class="loading">Loading...</div>';
+  try{
+    var st=document.getElementById('adm-filter').value;
+    var res=await fetch(API+'/admissions/admin/list?requester_code='+myCode+(st?'&status='+st:'')); var data=await res.json();
+    if(!res.ok){el.innerHTML='<p class="error">'+escH(data.error)+'</p>';return;}
+    if(!data.length){el.innerHTML='<p class="small-text">No applications here yet.</p>';return;}
+    el.innerHTML=data.map(function(a){
+      var docs=a.documents.map(function(d){return '<button class="small-btn" onclick="openAdmDoc('+d.id+')">'+escH(d.label+': '+d.name)+'</button>';}).join(' ');
+      var act='';
+      if(a.status==='submitted'||a.status==='more_info'||a.status==='rejected') act='<input id="adm-note-'+a.id+'" placeholder="Note to applicant (optional)" style="margin-top:8px"/><button class="green-btn" onclick="decideAdm('+a.id+',\'approved\')">Accept (sends email and SMS)</button> <button onclick="decideAdm('+a.id+',\'more_info\')">Ask for more</button> <button class="red-btn" onclick="decideAdm('+a.id+',\'rejected\')">Not approve</button>';
+      if(a.status==='payment_submitted') act='<div class="warn-box" style="margin-top:8px">'+(a.txn_method==='bank'?'Bank slip':'M-Pesa')+' code <b>'+escH(a.txn_code)+'</b>, amount <b>KSh '+Number(a.txn_amount).toLocaleString()+'</b></div><input id="adm-amt-'+a.id+'" type="number" placeholder="Amount received on statement" value="'+escH(a.txn_amount)+'"/><input id="adm-sid-'+a.id+'" placeholder="Student number to give (optional)"/><button class="green-btn" onclick="confirmAdmPay('+a.id+',true)">Payment found, confirm</button> <button class="red-btn" onclick="confirmAdmPay('+a.id+',false)">Not found</button>';
+      if(a.status==='admitted') act='<p class="small-text">Admitted. Paid KSh '+Number(a.txn_amount).toLocaleString()+', code '+escH(a.txn_code)+(a.student_id?', student number '+escH(a.student_id):'')+'</p>';
+      if(a.status!=='submitted') act+=' <button class="small-btn" onclick="resendAdm('+a.id+')">Send email and SMS again</button>';
+      if(a.notify_log) act+='<pre class="small-text" style="white-space:pre-wrap;background:#f7f7f7;padding:6px;border-radius:6px;margin-top:6px">'+escH(a.notify_log)+'</pre>';
+      return '<div class="card" style="border:1px solid #eee"><b>'+escH(a.ref)+'</b>: '+escH(a.full_name)+' <span class="badge">'+(ADM_LABEL[a.status]||a.status)+'</span><br><span class="small-text">'+escH(a.course)+(a.study_mode?' &middot; '+escH(a.study_mode):'')+(a.campus?' &middot; '+escH(a.campus):'')+' &middot; '+escH(a.phone)+(a.email?' &middot; '+escH(a.email):'')+(a.id_number?' &middot; ID '+escH(a.id_number):'')+' &middot; '+new Date(a.created_at).toLocaleDateString()+'</span>'+(a.message?'<p class="small-text">&ldquo;'+escH(a.message)+'&rdquo;</p>':'')+'<div style="margin-top:6px">'+docs+'</div>'+act+'</div>';
+    }).join('');
+  }catch(e){el.innerHTML='<p class="error">Cannot connect to server</p>';}
+}
+async function resendAdm(id){var res=await fetch(API+'/admissions/admin/'+id+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requester_code:myCode})});var d=await res.json();showMsg('adm-msg',res.ok?d.message:d.error,res.ok);loadAdmissions();}
+async function openAdmDoc(id){
+  var w=window.open('','_blank');
+  try{var res=await fetch(API+'/admissions/admin/document/'+id+'?requester_code='+myCode);var d=await res.json();if(!res.ok){w.document.write(escH(d.error));return;}
+    var b=atob(d.file_data),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    w.location=URL.createObjectURL(new Blob([u],{type:d.file_type}));}catch(e){w.document.write('Could not open the document.');}
+}
+async function decideAdm(id,decision){
+  var note=(document.getElementById('adm-note-'+id)||{}).value||'';
+  var res=await fetch(API+'/admissions/admin/'+id+'/decide',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision:decision,note:note,requester_code:myCode})});
+  var data=await res.json(); showMsg('adm-msg',res.ok?data.message:data.error,res.ok); loadAdmissions();
+}
+async function confirmAdmPay(id,ok){
+  var body={confirmed:ok,amount_received:(document.getElementById('adm-amt-'+id)||{}).value,student_id:(document.getElementById('adm-sid-'+id)||{}).value||null,requester_code:myCode};
+  var res=await fetch(API+'/admissions/admin/'+id+'/confirm-payment',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var data=await res.json(); showMsg('adm-msg',res.ok?data.message:data.error,res.ok); loadAdmissions();
+}
+/* ---- Fee payment codes ---- */
+async function loadPayChecks(){
+  var el=document.getElementById('pc-list'); el.innerHTML='<div class="loading">Loading...</div>';
+  try{var res=await fetch(API+'/payments/pending?requester_code='+myCode);var data=await res.json();
+    if(!res.ok){el.innerHTML='<p class="error">'+escH(data.error)+'</p>';return;}
+    if(!data.length){el.innerHTML='<p class="small-text">No payment codes waiting.</p>';return;}
+    el.innerHTML='<table><tr><th>Date</th><th>Student</th><th>Method</th><th>Code</th><th>Amount typed</th><th>Amount received</th><th></th></tr>'+data.map(function(p){
+      return '<tr><td>'+new Date(p.created_at).toLocaleDateString()+'</td><td>'+escH(p.student_id)+'<br><span class="small-text">'+escH(p.full_name||'')+'</span></td><td>'+(p.payment_method==='bank_transfer'?'Bank':'M-Pesa')+'</td><td><b>'+escH(p.mpesa_receipt)+'</b></td><td>KSh '+Number(p.amount).toLocaleString()+'</td><td><input id="pc-amt-'+p.id+'" type="number" value="'+p.amount+'" style="width:110px;margin:0"/></td><td><button class="green-btn" onclick="confirmPay('+p.id+',true)">Confirm</button> <button class="red-btn" onclick="confirmPay('+p.id+',false)">Not found</button></td></tr>';}).join('')+'</table>';
+  }catch(e){el.innerHTML='<p class="error">Cannot connect to server</p>';}
+}
+async function confirmPay(id,ok){
+  var res=await fetch(API+'/payments/'+id+'/confirm',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:ok,amount_received:document.getElementById('pc-amt-'+id).value,requester_code:myCode})});
+  var data=await res.json(); showMsg('pc-msg',res.ok?data.message:data.error,res.ok); loadPayChecks();
+}
+
+async function loadEnquiries(){
+  var el=document.getElementById('enq-list'); el.innerHTML='<div class="loading">Loading...</div>';
+  try{var res=await fetch(API+'/admissions/admin/enquiries?requester_code='+myCode);var data=await res.json();
+    if(!res.ok){el.innerHTML='<p class="error">'+escH(data.error)+'</p>';return;}
+    if(!data.length){el.innerHTML='<p class="small-text">No enquiries yet.</p>';return;}
+    el.innerHTML=data.map(function(e){return '<div class="card" style="border:1px solid #eee"><b>'+escH(e.ref)+'</b>: '+escH(e.full_name)+' <span class="badge">'+(e.reply?'Replied':'New')+'</span><br><span class="small-text">'+escH(e.phone)+(e.email?' &middot; '+escH(e.email):'')+(e.course?' &middot; '+escH(e.course):'')+(e.campus?' &middot; '+escH(e.campus):'')+' &middot; '+new Date(e.created_at).toLocaleDateString()+'</span><p>'+escH(e.message)+'</p><textarea id="enq-r-'+e.id+'" rows="3" style="width:100%" placeholder="Your reply">'+escH(e.reply||'')+'</textarea><button class="green-btn" onclick="replyEnq('+e.id+')">Save reply</button></div>';}).join('');
+  }catch(x){el.innerHTML='<p class="error">Cannot connect to server</p>';}
+}
+async function replyEnq(id){
+  var res=await fetch(API+'/admissions/admin/enquiries/'+id+'/reply',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({reply:document.getElementById('enq-r-'+id).value,requester_code:myCode})});
+  var d=await res.json(); showMsg('enq-msg',res.ok?d.message:d.error,res.ok); loadEnquiries();
 }
 </script>
 </body>

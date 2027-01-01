@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply for admission | Gloryca International College</title>
+<meta name="description" content="Apply online to Gloryca International College: attach your documents, follow your admission, pay the admission fee by M-Pesa Paybill and get your admission letter.">
+<style>
+:root{--n:#26286f;--o:#ef7a1a;--ink:#1b1c3a;--g:#e9f1dd}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 "Segoe UI",Arial,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--n);color:#fff;padding:22px max(5vw,18px)}header a{color:#fff}header h1{margin:6px 0 0;font-size:clamp(28px,5vw,46px);line-height:1.05}
+header p{margin:6px 0 0;opacity:.9}.top{display:flex;gap:18px;flex-wrap:wrap;font-weight:600}.top a{text-decoration:none}
+main{max-width:980px;margin:auto;padding:26px max(4vw,16px) 60px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 28px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--g);border-radius:10px;padding:14px 14px 14px 52px;position:relative;font-size:15px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--o);color:var(--ink);font-weight:800;text-align:center;line-height:28px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}.tabs button{font:700 16px inherit;padding:12px 18px;border-radius:8px;border:2px solid var(--n);background:#fff;color:var(--n);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--n);color:#fff}
+form,.box{background:#f7f7fb;border-radius:12px;padding:22px}label{display:block;font-weight:600;margin:0 0 14px}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid #b9b9cc;border-radius:8px;font:inherit;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+.doc{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:end;margin-bottom:10px}@media(max-width:640px){.doc{grid-template-columns:1fr}}
+.btn{display:inline-block;background:var(--o);color:var(--ink);font:800 17px inherit;padding:14px 22px;border:0;border-radius:8px;cursor:pointer;text-decoration:none}
+.btn2{background:#fff;border:2px solid var(--n);color:var(--n);font:700 15px inherit;padding:9px 14px;border-radius:8px;cursor:pointer}
+.msg{margin-top:14px;padding:12px 14px;border-radius:8px;display:none}.ok{display:block;background:#e3f4e6;color:#1e5b2a}.bad{display:block;background:#fde8e8;color:#8a1c1c}
+.pay{background:#fff7ef;border:2px solid var(--o);border-radius:12px;padding:16px 18px;margin:14px 0}.pay b{font-size:1.1em}
+.small{font-size:14px;color:#555}.ref{font:800 26px monospace;letter-spacing:1px}
+.portal{margin-top:34px;background:var(--n);color:#fff;border-radius:12px;padding:20px 22px}.portal a{color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><a href="portal.html">&larr; Student portal</a><a href="https://glorycacollege.pages.dev/">College website</a></div>
+  <h1>Admissions</h1>
+  <p>Apply online, attach your documents and follow your admission from your phone.</p>
+</header>
+<main>
+  <ol class="steps">
+    <li>Send an enquiry if you have questions</li>
+    <li>Apply: fill in the form, attach your ID or birth certificate, KCSE and KCPE, and pay the KSh 1,000 admission fee by M-Pesa Paybill 247247, Account 681071</li>
+    <li>We check your documents and payment, and approve your admission</li>
+    <li>See our response here and print your admission letter with your admission number</li>
+    <li>Log in to the student portal for all notes and video lessons</li>
+  </ol>
+
+  <div class="tabs" role="group" aria-label="Choose">
+    <button type="button" id="t0" aria-pressed="false" onclick="tab(0)">1. Send an enquiry</button>
+    <button type="button" id="t1" aria-pressed="true" onclick="tab(1)">2. Apply for admission</button>
+    <button type="button" id="t2" aria-pressed="false" onclick="tab(2)">3. See our response, pay and get your letter</button>
+  </div>
+
+  <div id="enq" hidden>
+    <form onsubmit="enquire(event)">
+      <p style="margin-top:0">Ask us anything about joining: courses, fees, intakes, requirements. We reply here; keep your enquiry number.</p>
+      <div class="two">
+        <label>Full name<input id="e-name" required autocomplete="name"></label>
+        <label>Phone number<input id="e-phone" type="tel" required autocomplete="tel"></label>
+        <label>Email, if you have one<input id="e-email" type="email"></label>
+        <label>Course you are interested in<input id="e-course" list="courses"></label>
+      </div>
+      <label>Your question<textarea id="e-msg" rows="4" required placeholder="For example: I want to join Community Health. When is the next intake?"></textarea></label>
+      <button class="btn">Send my enquiry</button>
+      <div class="msg" id="e-out" role="status"></div>
+    </form>
+    <form onsubmit="enqCheck(event)" style="margin-top:16px">
+      <p style="margin-top:0;font-weight:600">Already sent an enquiry? See our reply</p>
+      <div class="two"><label>Enquiry number<input id="ec-ref" required placeholder="ENQ-0001"></label><label>Phone number you used<input id="ec-phone" type="tel" required></label></div>
+      <button class="btn2">See reply</button>
+      <div class="msg" id="ec-out" role="status"></div>
+    </form>
+  </div>
+
+  <form id="apply" onsubmit="apply(event)">
+    <div class="two">
+      <label>Full name (as on your ID)<input id="a-name" required autocomplete="name"></label>
+      <label>Phone number<input id="a-phone" type="tel" required autocomplete="tel" placeholder="07XX XXX XXX"></label>
+      <label>Email, if you have one<input id="a-email" type="email" autocomplete="email"></label>
+      <label>ID or birth certificate number<input id="a-id"></label>
+      <label>Course you want<input id="a-course" required list="courses" placeholder="e.g. Community Health"></label>
+      <label>Your highest qualification<select id="a-qual" required><option value="">Choose</option><option>KCSE (with KCPE)</option><option>KCPE only</option><option>Certificate</option><option>Diploma</option><option>Degree</option><option>Other</option></select></label>
+      <label>How you want to study<select id="a-mode"><option>Online</option><option>In class (Migori)</option><option>Part time / weekends</option></select></label>
+    </div>
+    <datalist id="courses"><option value="Recognition of Prior Learning (RPL)"><option value="Online: Healthcare Assistant"><option value="Online: Perioperative Theatre Technology"><option value="Perioperative Theatre Technology"><option value="Online: Community Health"><option value="Online: Caregiving"><option value="Online: Home-Based Care"><option value="Online: Social Work"><option value="Online: Community Development"><option value="Online: Accountancy (CPA, ATD, CAMS, CIFA)"><option value="Online: Entrepreneurship"><option value="Online: Goat Farming"><option value="Online: Dairy Farming"><option value="Online: Mixed Farming"><option value="Online: Agribusiness"><option value="Online: Computer Secretary"><option value="Online: ICT and Digital Literacy"><option value="Online: Hairdressing"><option value="Online: Beauty Therapy"><option value="Online: Cosmetology"><option value="Online: Tailoring and Fashion Design"><option value="Online: Christian Ministry and Theology"><option value="Online: Another technical course"><option value="Community Health"><option value="Nurse Aid / Health Services"><option value="Certified Nurse Assistant"><option value="Agribusiness Management"><option value="Accountancy (CPA, ATD, CAMS, CIFA)"><option value="Computer Secretary"><option value="ICT Technician"><option value="Hospitality"><option value="Hotel and Catering"><option value="Theatre Operations"><option value="Social Work"><option value="Community Development"><option value="Theology and Biblical Studies"><option value="Plumbing"><option value="Electrical Installation"><option value="Metal Works and Welding"><option value="Masonry"><option value="Building and Construction Management"><option value="Wood Works and Carpentry"><option value="Ceramic Tech and Tile Fixing"><option value="Motor Vehicle Mechanics and Repair"><option value="Motorcycle Mechanics"><option value="Motorbike and Motor Vehicle Wiring"><option value="Electronics Repair"><option value="Industrial Plant Operator"><option value="Plant Operation"><option value="Hairdressing"><option value="Beauty Therapy"><option value="Tailoring and Fashion Design"><option value="Carpet Making"><option value="Soap Processing"><option value="Baking and Bakery"><option value="Hotel and Catering Management"><option value="Food and Beverage Management"><option value="Diploma in Primary Teacher Education"><option value="First Aid Management"><option value="Driving Course"><option value="HYS Syllabus"><option value="I am not sure yet"></datalist>
+    <p style="font-weight:600;margin:6px 0 8px">Your documents <span class="small">(PDF, Word or clear photos, up to 5 MB each)</span></p>
+    <div id="docs"></div>
+    <button type="button" class="btn2" onclick="addDoc()">+ Add another document</button>
+    <label style="margin-top:16px">Anything you want to tell us (optional)<textarea id="a-msg" rows="3"></textarea></label>
+    <button class="btn" id="a-btn">Send my application</button>
+    <div class="msg" id="a-out" role="status"></div>
+  </form>
+
+  <div class="box" id="check" hidden>
+    <form onsubmit="check(event)" style="padding:0;background:none">
+      <div class="two">
+        <label>Application number<input id="c-ref" required placeholder="GIC-2027-0001"></label>
+        <label>Phone number you used<input id="c-phone" type="tel" required></label>
+      </div>
+      <button class="btn">Check</button>
+    </form>
+    <div class="msg" id="c-out" role="status"></div>
+    <div id="c-pay" hidden>
+      <div class="pay">
+        <p style="margin:0 0 6px"><b>Pay the admission fee of KSh <span id="p-fee">1,000</span></b></p>
+        <ol style="margin:0;padding-left:22px">
+          <li>Go to <b>M-Pesa</b> &rarr; <b>Lipa na M-Pesa</b> &rarr; <b>Pay Bill</b></li>
+          <li>Business number: <b id="p-pb">247247</b></li>
+          <li>Account number: <b id="p-acc">681071</b></li>
+          <li>Amount: <b>KSh <span id="p-fee2">1,000</span></b>, then enter your PIN</li>
+          <li>You get an SMS with a code like <b>SLK4H7XY2P</b>. Type it below.</li>
+        </ol>
+        <p class="small" style="margin:8px 0 0">Paid at the bank instead? Choose "Bank slip" and type the slip number.</p>
+      </div>
+      <form onsubmit="pay(event)" style="padding:0;background:none">
+        <div class="two">
+          <label>Paid by<select id="p-method"><option value="mpesa">M-Pesa</option><option value="bank">Bank slip</option></select></label>
+          <label>Amount paid (KSh)<input id="p-amount" type="number" min="1" required value="1000"></label>
+        </div>
+        <label>Transaction code<input id="p-code" required style="text-transform:uppercase"></label>
+        <button class="btn">Send my payment code</button>
+      </form>
+      <div class="msg" id="p-out" role="status"></div>
+    </div>
+    <div id="c-letter" hidden style="margin-top:14px">
+      <a class="btn" id="l-link" target="_blank" rel="noopener">Open my admission letter</a>
+      <p class="small" id="l-receipt"></p>
+    </div>
+  </div>
+
+  <div class="portal">
+    <h2 style="margin:0 0 6px">Already a student?</h2>
+    <p style="margin:0 0 12px">Log in to the student portal for your results, fees, timetable, notices and receipts.</p>
+    <a class="btn" href="portal.html">Go to the student portal</a>
+  </div>
+  <p class="small" style="margin-top:20px">Questions? Call or WhatsApp <a href="tel:+254725681070">+254 725 681 070</a>.</p>
+</main>
+<script>
+var API='https://api.glorycainternationalcollege.org:10061/api', SITE='Gloryca International College';
+var LABELS=['National ID or birth certificate','KCSE certificate or result slip','KCPE certificate or result slip','Other certificate','Passport photo','Other document'];
+function $(i){return document.getElementById(i)}
+var WA='254725681070';
+function wa(text){var u='https://wa.me/'+WA+'?text='+encodeURIComponent(text);window.open(u,'_blank');return u}
+async function post(path,body){var r;try{r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){return {down:true}}
+  var d=null;try{d=await r.json()}catch(e){}if(!d||r.status==404)return {down:true};return {ok:r.ok,d:d}}
+
+function show(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'bad')}
+function tab(n){$('t0').setAttribute('aria-pressed',n==0);$('t1').setAttribute('aria-pressed',n==1);$('t2').setAttribute('aria-pressed',n==2);$('enq').hidden=n!=0;$('apply').hidden=n!=1;$('check').hidden=n!=2}
+function addDoc(label){var d=document.createElement('div');d.className='doc';var s='<label style="margin:0">Document<select>'+LABELS.map(function(l){return '<option'+(l==label?' selected':'')+'>'+l+'</option>'}).join('')+'</select></label><label style="margin:0">File<input type="file" accept=".pdf,.doc,.docx,image/*"></label>';d.innerHTML=s;$('docs').appendChild(d)}
+addDoc(LABELS[0]);addDoc(LABELS[1]);addDoc(LABELS[2]);
+function read(f){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1])};r.onerror=no;r.readAsDataURL(f)})}
+async function apply(e){
+  e.preventDefault();var out=$('a-out'),btn=$('a-btn');var docs=[];
+  var rows=[].slice.call(document.querySelectorAll('#docs .doc'));
+  for(var i=0;i<rows.length;i++){var f=rows[i].querySelector('input').files[0];if(!f)continue;
+    if(f.size>5*1024*1024){show(out,'"'+f.name+'" is bigger than 5 MB. Please send a smaller file or photo.',false);return}
+    var t=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'');docs.push({label:rows[i].querySelector('select').value,name:f.name,type:t,data:await read(f)})}
+  if(!docs.length){show(out,'Please attach at least one document, for example your ID.',false);return}
+  btn.disabled=true;btn.textContent='Sending, please wait...';
+  try{var r=await fetch(API+'/admissions/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({full_name:$('a-name').value,phone:$('a-phone').value,email:$('a-email').value,id_number:$('a-id').value,course:$('a-course').value,study_mode:$('a-mode').value,qualification:$('a-qual').value,campus:SITE,message:$('a-msg').value,documents:docs})});
+    var d=null;try{d=await r.json()}catch(q){}
+    if(!d||r.status==404){wa('APPLICATION ('+SITE+')\nName: '+$('a-name').value+'\nPhone: '+$('a-phone').value+'\nEmail: '+$('a-email').value+'\nID/Birth cert no: '+$('a-id').value+'\nCourse: '+$('a-course').value+'\nQualification: '+(($('a-qual')||{}).value||'')+'\nMode: '+$('a-mode').value+'\nMessage: '+$('a-msg').value+'\n(I will send my documents here on WhatsApp.)');
+      $('apply').innerHTML='<h2>Almost done: send it on WhatsApp</h2><p>WhatsApp has opened with your application. Press <b>Send</b>, then send photos of your documents in the same chat. We will reply with your next steps.</p><p>If WhatsApp did not open, message <a href="https://wa.me/254725681070">+254 725 681 070</a>.</p>';btn.disabled=false;return}
+    if(r.ok){$('apply').innerHTML='<h2>Thank you! Your application has been sent.</h2><p>Your application number is</p><p class="ref">'+d.ref+'</p><p><b>Write it down.</b> Use it with your phone number to check your admission here. We will also call or text you.</p><button type="button" class="btn" onclick="tab(2);$(\'c-ref\').value=\''+d.ref+'\'">Check my admission</button>'}
+    else show(out,d.error||'Something went wrong. Please try again.',false)}
+  catch(x){show(out,'We could not send it. Check your internet and try again, or WhatsApp +254 725 681 070.',false)}
+  btn.disabled=false;btn.textContent='Send my application'}
+var cur=null;
+async function check(e){
+  if(e)e.preventDefault();var out=$('c-out');$('c-pay').hidden=true;$('c-letter').hidden=true;
+  try{var q='?ref='+encodeURIComponent($('c-ref').value.trim())+'&phone='+encodeURIComponent($('c-phone').value.trim());
+    var r=await fetch(API+'/admissions/status'+q);var d=await r.json();
+    if(!r.ok){show(out,d.error,false);return}
+    cur=q;show(out,'Hello '+d.full_name+'. '+d.message,d.status!='rejected');
+    if(d.payment&&(d.status=='approved')){$('c-pay').hidden=false;var fee=Number(d.payment.fee).toLocaleString('en-KE');$('p-fee').textContent=fee;$('p-fee2').textContent=fee;$('p-pb').textContent=d.payment.paybill;$('p-acc').textContent=d.payment.account;$('p-amount').value=d.payment.fee}
+    if(d.letter){$('c-letter').hidden=false;$('l-link').href=API+'/admissions/letter'+q;$('l-receipt').textContent='Receipt: KSh '+Number(d.receipt.amount).toLocaleString('en-KE')+' paid, code '+d.receipt.code+(d.student_id?'. Your student number is '+d.student_id+'.':'')}}
+  catch(x){show(out,'We could not connect. Check your internet and try again.',false)}}
+async function pay(e){
+  e.preventDefault();var out=$('p-out');
+  try{var r=await fetch(API+'/admissions/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:$('c-ref').value.trim(),phone:$('c-phone').value.trim(),method:$('p-method').value,txn_code:$('p-code').value,amount:$('p-amount').value})});
+    var d=await r.json();show(out,r.ok?d.message:d.error,r.ok);if(r.ok)setTimeout(check,1200)}
+  catch(x){show(out,'We could not connect. Check your internet and try again.',false)}}
+async function enquire(e){e.preventDefault();var out=$('e-out');
+  var b={full_name:$('e-name').value,phone:$('e-phone').value,email:$('e-email').value,course:$('e-course').value,campus:SITE,message:$('e-msg').value};
+  var x=await post('/admissions/enquiry',b);
+  if(x.down){wa('ENQUIRY ('+SITE+')\nName: '+b.full_name+'\nPhone: '+b.phone+(b.email?'\nEmail: '+b.email:'')+(b.course?'\nCourse: '+b.course:'')+'\nQuestion: '+b.message);show(out,'Thank you! WhatsApp has opened with your enquiry. Press Send there, and we will reply to you on WhatsApp.',true);return}
+  if(x.ok){show(out,'Thank you! Your enquiry number is '+x.d.ref+'. Write it down. Check below for our reply, usually within one working day.',true);$('ec-ref').value=x.d.ref;$('ec-phone').value=b.phone}else show(out,x.d.error||'Please check your details.',false)}
+async function enqCheck(e){e.preventDefault();var out=$('ec-out');
+  try{var r=await fetch(API+'/admissions/enquiry-status?ref='+encodeURIComponent($('ec-ref').value.trim())+'&phone='+encodeURIComponent($('ec-phone').value.trim()));var d=await r.json();
+  if(!r.ok){show(out,d.error,false);return}show(out,d.reply?('Our reply: '+d.reply):'We have your enquiry and will reply soon. Please check again later.',true)}
+  catch(x){show(out,'We could not connect right now. Please WhatsApp +254 725 681 070 for a quick reply.',false)}}
+if(location.hash=='#check')tab(2);if(location.hash=='#enquiry')tab(0);if(location.hash=='#apply')tab(1);
+</script>
+</body>
+</html>
